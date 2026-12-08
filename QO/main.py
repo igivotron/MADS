@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 from numpy.linalg import eigvals, det
 import matplotlib.pyplot as plt
 import matplotlib as mpl
@@ -227,6 +228,20 @@ def compute_spikes_freq(spikes):
     # return 1 / np.mean(np.diff(spikes[1:]))
     return 1 / np.mean(np.diff(spikes))
 
+def save_csv(fname, img, img_back, I_pixels, I_back, f_pixels):
+    i, j, c = np.indices(img.shape)
+    df = pd.DataFrame({
+        "i": i.ravel(), "j": j.ravel(), "c": c.ravel(),
+        "intensity_initial": img.ravel(),
+        "I_initial_uA": I_pixels.ravel() * 1e6,
+        "f_MHz": f_pixels.ravel() / 1e6,
+        "I_final_uA": I_back.ravel() * 1e6,
+        "intensity_final": img_back.ravel(),
+    })
+    df["error_uA"] = df["I_final_uA"] - df["I_initial_uA"]
+    df.to_csv(fname, index=False)
+    return df
+
 
 Rp = np.inf
 I_grid = np.logspace(np.log10(2e-6), np.log10(3e-3), 1500)
@@ -237,13 +252,12 @@ Imin = Ic1 * 1.1
 Imax = Ic2 * 0.9
 v_on = 1.007
 v_off = 0.08
-n = 5
+n = 2
 
 img = make_bw_line(n)
 I_pixels = intensity_to_current(img, Imin, Imax)
 f_pixels = np.zeros_like(img)
 print("Image created")
-
 
 for i in range(img.shape[0]):
     for j in range(img.shape[1]):
@@ -260,7 +274,7 @@ I_back = linear_freq_to_current(f_pixels, v_on, v_off)
 print("Freq to current")
 img_back = current_to_intensity(I_back, Imin, Imax)
 print("Current to intensity")
-# np.savetxt(f"img0_n{n}_Rp{Rp:0}", img)
-# np.savetxt(f"imgback_n{n}_Rp{Rp:0}", img_back)
+
+save_csv("img0", img, img_back, I_pixels, I_back, f_pixels)
 
 plot_img(img, img_back)
