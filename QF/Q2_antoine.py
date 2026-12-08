@@ -591,7 +591,7 @@ plt.show()
 ##########
 print("Q7:\n")
 
-I_q7 = np.array([10, 15, 20, 50, 100, 200, 500]) * 1e-6
+I_q7 = np.array([10, 15, 20, 50, 100, 200, 500, 600, 700, 800, 900]) * 1e-6
 trajs_q7 = []
 f_sim = np.zeros(len(I_q7))
 f_lin = np.zeros(len(I_q7))

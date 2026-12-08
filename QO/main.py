@@ -12,10 +12,6 @@ C = 1.25e-13
 Cp = 100e-12
 Is = np.array([5, 10, 600, 1000, 2000]) * 1e-6
 
-
-Rp = 315e3
-
-
 eps = 1e-12
 
 def get_x_eq_log(u, I, Rp):
@@ -142,15 +138,10 @@ def trajectory(I, v0, x0, Rp, T=40e-6):
     sol = solve_ivp(system, [0, T], [v0, x0], args=(I, Rp), method="Radau", rtol=1e-8, atol=1e-12, dense_output=False)
     return sol
 
-def get_spikes(sol, T=-1):
-    t = sol.t[:T]
-    x = sol.y[1][:T]
-    spikes = []
-    for i in range(len(x) - 1):
-        # 0.5 is taken arbitrarily (and we can see in graphs) + 0.5 is more metallic than insulating
-        if x[i] < 0.5 and x[i + 1] >= 0.5:
-            spikes.append(t[i])
-    return np.array(spikes)
+def get_spikes(sol):
+    t, x = sol.t, sol.y[1]
+    idx = np.where((x[:-1] < 0.5) & (x[1:] >= 0.5))[0]      # x crosses 0.5 upwards
+    return t[idx]
 
 def discriminant(I, Rp):
     x_k, v_k = get_equilibrium_log(I, Rp)
@@ -162,193 +153,6 @@ def comput_Im(v, x):
 
 def vh(x):
     return np.sqrt(Roff / (1 + (MT-1)*x*x) * Gamma0Dt / np.log(1/x))
-
-##########
-##  Q2. ##
-##########
-# x_eq, v_eq = get_equilibriums(Is, Rp)
-
-# for i in range(len(Is)):
-#     print(f"I = {Is[i]*1e6:.0f} uA")
-#     stability(get_jacobian(v_eq[i], x_eq[i], Rp))
-
-
-##########
-##  Q3  ##
-##########
-# print("Q3:\n")
-
-# I0 = 5e-6
-# I1 = 20e-6
-# v0 = 0.5
-# x0 = 1e-6
-
-# traj0 = trajectory(I0, v0, x0, Rp, T=60e-6)
-# traj1 = trajectory(I1, v0, x0, Rp, T=60e-6)
-
-# # For x is between [1, eps] (The same tehod like Q2)
-# x_traj0 = np.clip(traj0.y[1], eps, 1)
-# x_traj1 = np.clip(traj1.y[1], eps, 1)
-
-
-# plt.figure(figsize=(7, 4.5))
-# plt.plot(x_traj1, traj1.y[0], lw=1, label=f"I = {I1*1e6:.0f} µA")
-# plt.plot(x_traj0, traj0.y[0], lw=1, linestyle="--", label=f"I = {I0*1e6:.0f} µA")
-# plt.plot(x0, v0, "k.", ms=8, label="initial condition")
-# plt.xscale("log")
-# plt.xlabel("x"); plt.ylabel("v (V)")
-# plt.grid(alpha=0.3); plt.legend()
-# plt.tight_layout()
-# plt.savefig(f"q3_plane_Rp{Rp:.0e}.pdf")
-# # plt.show()
-
-
-# fig, axes = plt.subplots(1, 2, figsize=(10, 4))
-# axes[0].plot(traj1.t * 1e6, traj1.y[0], label=f"I = {I1*1e6:.0f} µA")
-# axes[0].plot(traj0.t * 1e6, traj0.y[0], linestyle="--", label=f"I = {I0*1e6:.0f} µA")
-# axes[1].plot(traj1.t * 1e6, x_traj1, label=f"I = {I1*1e6:.0f} µA")
-# axes[1].plot(traj0.t * 1e6, x_traj0, linestyle="--", label=f"I = {I0*1e6:.0f} µA")
-# axes[0].set(xlabel="t (µs)", ylabel="v (V)")
-# axes[1].set(xlabel="t (µs)", ylabel="x", yscale="log")
-# for ax in axes: ax.grid(alpha=0.3); ax.legend()
-# fig.tight_layout()
-# fig.savefig(f"q3_time_{Rp:.0e}.pdf")
-# # plt.show()
-
-
-##########
-##  Q4  ##
-##########
-# print("Q4:\n")
-
-# spikes_20 = get_spikes(traj1)
-# cycle = traj1.t > spikes_20[1]
-# v_cycle = traj1.y[0][cycle]
-# x_cycle = np.clip(traj1.y[1][cycle], eps, 1)
-# im_cycle = comput_Im(v_cycle, x_cycle)
-
-
-# x_grid = np.logspace(-300, np.log10(1 - 1e-9), 20000)
-# v_part1 = vh(x_grid)
-# i_part1 = comput_Im(v_part1, x_grid)
-# # attracting if vh is increasing in x, repelling otherwise
-# attract_part1 = np.zeros(len(x_grid), dtype=bool)
-# for k in range(len(x_grid) - 1):
-#     attract_part1[k] = v_part1[k + 1] > v_part1[k]
-
-# plt.figure(figsize=(7, 4.5))
-# plt.plot(v_part1[attract_part1], i_part1[attract_part1] * 1e3, ".", color="green", ms=2, label="attracting (Part I)")
-# plt.plot(v_part1[~attract_part1], i_part1[~attract_part1] * 1e3, ".", color="red", ms=2, label="repelling (Part I)")
-# plt.plot(v_cycle, im_cycle * 1e3, color="k", lw=1.2, label="limit cycle, I = 20 µA")
-# plt.yscale("log")
-# plt.xlim(0, 1.2)
-# plt.ylim(1e-4, 1e2)
-# plt.xlabel("v (V)"); plt.ylabel(r"$i_M$ (mA)")
-# plt.grid(alpha=0.3); plt.legend()
-# plt.tight_layout()
-# plt.savefig(f"q4_cycle_Rp{Rp:.0e}.pdf")
-# # plt.show()
-
-# # Durations (these durations is computed thanks to the graph for values used)
-# t_c = traj1.t
-# x_c = np.clip(traj1.y[1], 0, 1)
-# v_c = traj1.y[0]
-# t_start = spikes_20[2]
-# t_end = spikes_20[3]
-# period = t_end - t_start
-# one = (t_c >= t_start) & (t_c < t_end)
-# t_metal = 0.0
-# for i in range(len(t_c) - 1):
-#     if one[i] and x_c[i] >= 0.5:
-#         t_metal += t_c[i + 1] - t_c[i]
-# print(f"Period = {period*1e6:.3f} us.\nMetallic phase (x > 0.5) = {t_metal*1e9:.1f} ns\nInsulating phase (charging) = {(period - t_metal)*1e6:.3f} us\n")
-# print(f"v_min = {v_c[one].min():.4f} V, v_max = {v_c[one].max():.4f} V")
-
-
-
-# t_one = t_c[one]
-# v_one = v_c[one]
-
-# t_on_start = 0.0
-# t_on_end = 0.0
-# for i in range(len(t_c) - 1):
-#     if t_c[i] < t_end and x_c[i] < 0.01 and x_c[i + 1] >= 0.01:
-#         t_on_start = t_c[i]
-#     if t_c[i] < t_end + 5e-9 and x_c[i] < 0.9 and x_c[i + 1] >= 0.9:
-#         t_on_end = t_c[i]
-
-
-# t_vmin = t_one[np.argmin(v_one)]
-
-# t_off_start = 0.0
-# t_off_end = 0.0
-# for i in range(len(t_c) - 1):
-#     if t_start < t_c[i] < t_start + 1e-6:
-#         if x_c[i] >= 0.9 and x_c[i + 1] < 0.9 and t_off_start == 0.0:
-#             t_off_start = t_c[i]
-#         if x_c[i] >= 0.01 and x_c[i + 1] < 0.01 and t_off_end == 0.0:
-#             t_off_end = t_c[i]
-
-# print(f"Switch ON  (x : 0.01 -> 0.9)  : {(t_on_end - t_on_start)*1e9:.2f} ns")
-# print(f"Discharge  (spike -> v_min)   : {(t_vmin - t_start)*1e9:.2f} ns")
-# print(f"Switch OFF (x : 0.9 -> 0.01)  : {(t_off_end - t_off_start)*1e9:.2f} ns")
-# print(f"Charging   (v_min -> next spike) : {(t_end - t_vmin)*1e6:.3f} us")
-# print(" ")
-
-
-
-# ##########
-# ##  Q5  ##
-# ##########
-# print("Q5:\n")
-
-# I_q5 = np.logspace(np.log10(1e-6), np.log10(3e-3), 5000)
-# v_q5 = np.zeros(len(I_q5))
-# nature_q5 = []
-# for k in range(len(I_q5)):
-#     x_k, v_k = get_equilibrium_log(I_q5[k], Rp)
-#     v_q5[k] = v_k
-#     nature_q5.append(get_nature(get_eigenvalues(get_jacobian(v_k, x_k, Rp))))
-
-# # Nature
-# for k in range(len(I_q5) - 1):
-#     if nature_q5[k] != nature_q5[k + 1]:
-#         print(f"From I = {I_q5[k]*1e6:.3f} uA to {I_q5[k+1]*1e6:.3f} uA : {nature_q5[k]} -> {nature_q5[k+1]}")
-
-# # Hopf
-# I_hopf = []
-# for k in range(len(I_q5) - 1):
-#     if np.sign(trace_jacobian(I_q5[k], Rp)) != np.sign(trace_jacobian(I_q5[k + 1], Rp)):
-#         I_hopf.append(brentq(trace_jacobian, I_q5[k], I_q5[k + 1], args=(Rp, ), xtol=1e-16))
-# for I_h in I_hopf:
-#     x_h, v_h = get_equilibrium_log(I_h, Rp)
-#     lam_h = get_eigenvalues(get_jacobian(v_h, x_h, Rp))
-#     print(f"Hopf : I = {I_h*1e6:.3f} uA, v = {v_h:.4f} V, eigenvalues = {lam_h}, "
-#           f"f = Im/2pi = {abs(lam_h[0].imag)/(2*np.pi)/1e6:.2f} MHz")
-
-# # Eigenvalues for changement of nature no Hopf
-# for k in range(len(I_q5) - 1):
-#     node_k = "node" in nature_q5[k]
-#     node_k1 = "node" in nature_q5[k + 1]
-#     if node_k != node_k1:
-#         I_nf = brentq(discriminant, I_q5[k], I_q5[k + 1], args=(Rp, ), xtol=1e-18)
-#         x_nf, v_nf = get_equilibrium_log(I_nf, Rp)
-#         print(f"Node <-> focus : I = {I_nf*1e6:.3f} uA, double eigenvalue = {np.trace(get_jacobian(v_nf, x_nf, Rp))/2:.3e}")
-
-# colors_q5 = {"Attractive node": "darkgreen", "Attractive focus": "limegreen",
-#              "Repelling node": "darkred", "Repelling focus": "orange"}
-# plt.figure(figsize=(7, 4.5))
-# for nat in colors_q5:
-#     mask = np.array([n == nat for n in nature_q5])
-#     plt.plot(I_q5[mask] * 1e6, v_q5[mask], ".", color=colors_q5[nat], ms=3, label=nat)
-# for I_h in I_hopf:
-#     plt.axvline(I_h * 1e6, ls=":", color="k", lw=0.8)
-# plt.xscale("log")
-# plt.xlabel("I (µA)"); plt.ylabel("v (V)")
-# plt.grid(alpha=0.3); plt.legend(markerscale=4)
-# plt.tight_layout()
-# plt.savefig(f"q5_Iv_{Rp:.0e}.pdf")
-
 
 
 def get_hopf(I_grid, Rp, verbose=False):
@@ -367,27 +171,8 @@ def get_hopf(I_grid, Rp, verbose=False):
         print(f"Rp = {Rp/1e3:.0f} kOhm: Ic1 = {Ic1*1e6:.3f} uA, Ic2 = {Ic2*1e6:.2f} uA")
     return Ic1, vc1, Ic2, vc2
 
-
-# I_grid = np.logspace(np.log10(2e-6), np.log10(3e-3), 1500)
-# Rps = np.logspace(np.log10(10e3), np.log10(10e7), 50)
-# res = np.array([get_hopf(I_grid, Rp) for Rp in Rps])
-# Ic1, vc1, Ic2, vc2 = res.T
-
-# plt.figure(figsize=(7, 4.5))
-# plt.plot(Rps/1e3, Ic1*1e6, "o-", ms=3, label=r"$I_{c,1}$")
-# plt.plot(Rps/1e3, Ic2*1e6, "o-", ms=3, label=r"$I_{c,2}$")
-# plt.xscale("log"); plt.yscale("log")
-# plt.xlabel(r"$R_p$ (kΩ)"); plt.ylabel("I (µA)")
-# plt.grid(alpha=0.3); plt.legend()
-# plt.tight_layout()
-# plt.savefig("Ic_vs_Rp.pdf")
-# plt.show()
-
-
-
 ### PROJECT ###
 def make_test_image(n=16):
-    """Petit damier + dégradé coloré : chaque pixel a une couleur bien distincte."""
     r = np.linspace(0.1, 1.0, n)
     img = np.zeros((n, n, 3))
     for i in range(n):
@@ -406,12 +191,17 @@ def make_test_line(n=16):
         img[i, 0] = [red, green, blue]
     return img
 
-    
+def make_bw_line(n):
+    img = np.zeros((n, 1, 1))
+    t = np.linspace(0.0, 1.0, n)
+    for i in range(n):
+        img[i, 0] = t[i]
+    return img
 
 def plot_img(img, img_back):
     fig, ax = plt.subplots(1, 2, figsize=(12, 4))
-    ax[0].imshow(img)
-    ax[1].imshow(img_back)
+    ax[0].imshow(img, cmap='gray', vmin=0, vmax=1)
+    ax[1].imshow(img_back, cmap='gray', vmin=0, vmax=1)
 
     ax[0].set_title("Originale")
     ax[1].set_title("Reconstruite")
@@ -432,6 +222,7 @@ def current_to_intensity(I_back, Imin, Imax):
     return np.clip(img_back, 0, 1) 
 
 def compute_spikes_freq(spikes):
+    spikes = spikes[1:]
     if len(spikes) < 3: return 0
     # return 1 / np.mean(np.diff(spikes[1:]))
     return 1 / np.mean(np.diff(spikes))
@@ -444,8 +235,11 @@ T_obs = 120e-6
 
 Imin = Ic1 * 1.1
 Imax = Ic2 * 0.9
+v_on = 1.007
+v_off = 0.08
+n = 5
 
-img = make_test_line(n = 3)
+img = make_bw_line(n)
 I_pixels = intensity_to_current(img, Imin, Imax)
 f_pixels = np.zeros_like(img)
 print("Image created")
@@ -453,7 +247,7 @@ print("Image created")
 
 for i in range(img.shape[0]):
     for j in range(img.shape[1]):
-        for c in range(3):
+        for c in range(img.shape[2]):
             Ip = I_pixels[i, j, c]
             traj = trajectory(Ip, 0.5, 1e-6, Rp,T_obs)
             spikes = get_spikes(traj)
@@ -462,8 +256,11 @@ for i in range(img.shape[0]):
 
 print("Frequency acquired")
 
-I_back = linear_freq_to_current(f_pixels, vc1, vc2)
+I_back = linear_freq_to_current(f_pixels, v_on, v_off)
 print("Freq to current")
 img_back = current_to_intensity(I_back, Imin, Imax)
 print("Current to intensity")
+# np.savetxt(f"img0_n{n}_Rp{Rp:0}", img)
+# np.savetxt(f"imgback_n{n}_Rp{Rp:0}", img_back)
+
 plot_img(img, img_back)
