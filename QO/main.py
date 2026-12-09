@@ -243,7 +243,7 @@ def save_csv(fname, img, img_back, I_pixels, I_back, f_pixels):
     return df
 
 
-Rp = np.inf
+Rp = 1e4
 I_grid = np.logspace(np.log10(2e-6), np.log10(3e-3), 1500)
 Ic1, vc1, Ic2, vc2 = get_hopf(I_grid, Rp)
 T_obs = 120e-6
@@ -254,7 +254,7 @@ v_on = 1.007
 v_off = 0.08
 n = 2
 
-img = make_bw_line(n)
+img = make_bw_line(10)
 I_pixels = intensity_to_current(img, Imin, Imax)
 f_pixels = np.zeros_like(img)
 print("Image created")
@@ -275,6 +275,6 @@ print("Freq to current")
 img_back = current_to_intensity(I_back, Imin, Imax)
 print("Current to intensity")
 
-save_csv("img0", img, img_back, I_pixels, I_back, f_pixels)
+save_csv("img0_bw10_Rp10k.csv", img, img_back, I_pixels, I_back, f_pixels)
 
 plot_img(img, img_back)
