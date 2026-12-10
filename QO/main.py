@@ -199,10 +199,13 @@ def make_bw_line(n):
         img[i, 0] = t[i]
     return img
 
-def plot_img(img, img_back):
+def plot_img(img, img_back, bw=0):
     fig, ax = plt.subplots(1, 2, figsize=(12, 4))
-    ax[0].imshow(img, cmap='gray', vmin=0, vmax=1)
-    ax[1].imshow(img_back, cmap='gray', vmin=0, vmax=1)
+    if bw:
+        ax[0].imshow(img, cmap='gray', vmin=0, vmax=1)
+        ax[1].imshow(img_back, cmap='gray', vmin=0, vmax=1)
+    ax[0].imshow(img, vmin=0, vmax=1)
+    ax[1].imshow(img_back, vmin=0, vmax=1)
 
     ax[0].set_title("Originale")
     ax[1].set_title("Reconstruite")
@@ -242,11 +245,26 @@ def save_csv(fname, img, img_back, I_pixels, I_back, f_pixels):
     df.to_csv(fname, index=False)
     return df
 
+def save_csv_color(fname, img, img_back, I_pixels, I_back, f_pixels):
+    i, j, c = np.indices(img.shape)
+    img_R, img_G, img_B = 0, 0, 0
+    df = pd.DataFrame({
+        "i": i.ravel(), "j": j.ravel(), "c": c.ravel(),
+        "intensity_initial": img.ravel(),
+        "I_initial_uA": I_pixels.ravel() * 1e6,
+        "f_MHz": f_pixels.ravel() / 1e6,
+        "I_final_uA": I_back.ravel() * 1e6,
+        "intensity_final": img_back.ravel(),
+    })
+    df["error_uA"] = df["I_final_uA"] - df["I_initial_uA"]
+    df.to_csv(fname, index=False)
+    return df
+
 
 Rp = 1e4
 I_grid = np.logspace(np.log10(2e-6), np.log10(3e-3), 1500)
 Ic1, vc1, Ic2, vc2 = get_hopf(I_grid, Rp)
-T_obs = 120e-6
+T_obs = 10e-6
 
 Imin = Ic1 * 1.1
 Imax = Ic2 * 0.9
@@ -254,7 +272,7 @@ v_on = 1.007
 v_off = 0.08
 n = 2
 
-img = make_bw_line(10)
+img = make_test_image(n=8)
 I_pixels = intensity_to_current(img, Imin, Imax)
 f_pixels = np.zeros_like(img)
 print("Image created")
@@ -275,6 +293,7 @@ print("Freq to current")
 img_back = current_to_intensity(I_back, Imin, Imax)
 print("Current to intensity")
 
+plot_img(img, img_back)
+
 save_csv("img0_bw10_Rp10k.csv", img, img_back, I_pixels, I_back, f_pixels)
 
-plot_img(img, img_back)
